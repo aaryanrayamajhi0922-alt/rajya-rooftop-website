@@ -1,72 +1,111 @@
-
 /* =========================================
    RAJYA ROOFTOP
-   Website JavaScript
+   PROFESSIONAL WEBSITE JAVASCRIPT
    ========================================= */
+
+"use strict";
+
+
+/* =========================================
+   ELEMENT SELECTORS
+   ========================================= */
+
+const menuToggle = document.getElementById("menuToggle");
+const navLinks = document.getElementById("navLinks");
+
+const menuCategories = document.querySelectorAll(".menu-category");
+
+const galleryItems = document.querySelectorAll(".gallery-item");
+const galleryImages = document.querySelectorAll(".gallery-item img");
+
+const lightbox = document.getElementById("lightbox");
+const lightboxImage = document.getElementById("lightboxImage");
+const lightboxClose = document.getElementById("lightboxClose");
+const lightboxPrev = document.getElementById("lightboxPrev");
+const lightboxNext = document.getElementById("lightboxNext");
+
+const currentYear = document.getElementById("currentYear");
 
 
 /* =========================================
    MOBILE NAVIGATION
    ========================================= */
 
-const menuToggle = document.getElementById("menuToggle");
-const navLinks = document.getElementById("navLinks");
+function closeMobileMenu() {
+    if (!menuToggle || !navLinks) return;
+
+    navLinks.classList.remove("active");
+
+    menuToggle.textContent = "☰";
+    menuToggle.setAttribute("aria-expanded", "false");
+    menuToggle.setAttribute("aria-label", "Open navigation");
+}
+
+function toggleMobileMenu() {
+    if (!menuToggle || !navLinks) return;
+
+    const isOpen = navLinks.classList.toggle("active");
+
+    menuToggle.textContent = isOpen ? "✕" : "☰";
+    menuToggle.setAttribute("aria-expanded", String(isOpen));
+    menuToggle.setAttribute(
+        "aria-label",
+        isOpen ? "Close navigation" : "Open navigation"
+    );
+}
 
 if (menuToggle && navLinks) {
 
-    // Open and close mobile navigation
-    menuToggle.addEventListener("click", function () {
+    menuToggle.addEventListener("click", toggleMobileMenu);
 
-        navLinks.classList.toggle("active");
-
-        const isOpen = navLinks.classList.contains("active");
-
-        menuToggle.textContent = isOpen ? "✕" : "☰";
-        menuToggle.setAttribute("aria-expanded", isOpen);
-
+    navLinks.querySelectorAll("a").forEach(function (link) {
+        link.addEventListener("click", closeMobileMenu);
     });
 
-    // Close navigation after clicking a link
-    const navigationLinks = navLinks.querySelectorAll("a");
+    // Close menu when clicking outside navigation
+    document.addEventListener("click", function (event) {
+        const clickedInsideMenu = navLinks.contains(event.target);
+        const clickedToggle = menuToggle.contains(event.target);
 
-    navigationLinks.forEach(function (link) {
-
-        link.addEventListener("click", function () {
-
-            navLinks.classList.remove("active");
-
-            menuToggle.textContent = "☰";
-            menuToggle.setAttribute("aria-expanded", "false");
-
-        });
-
+        if (!clickedInsideMenu && !clickedToggle) {
+            closeMobileMenu();
+        }
     });
 
+    // Close menu with Escape key
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+            closeMobileMenu();
+        }
+    });
+
+    // Reset menu when switching to desktop layout
+    window.addEventListener("resize", function () {
+        if (window.innerWidth > 768) {
+            closeMobileMenu();
+        }
+    });
 }
 
 
 /* =========================================
    MENU ACCORDION
+   Only one category open at a time
    ========================================= */
-
-// Allow only one menu category to remain open
-const menuCategories = document.querySelectorAll(".menu-category");
 
 menuCategories.forEach(function (category) {
 
     category.addEventListener("toggle", function () {
 
-        if (category.open) {
+        if (!category.open) return;
 
-            menuCategories.forEach(function (otherCategory) {
+        menuCategories.forEach(function (otherCategory) {
 
-                if (otherCategory !== category) {
-                    otherCategory.open = false;
-                }
+            if (otherCategory !== category) {
+                otherCategory.open = false;
+            }
 
-            });
-
-        }
+        });
 
     });
 
@@ -75,116 +114,128 @@ menuCategories.forEach(function (category) {
 
 /* =========================================
    GALLERY LIGHTBOX
+   Uses existing HTML lightbox
    ========================================= */
 
-// Create the lightbox automatically
-const galleryImages = document.querySelectorAll(".gallery-item img");
-
-const lightbox = document.createElement("div");
-
-lightbox.className = "lightbox";
-
-lightbox.innerHTML = `
-    <button class="lightbox-close" aria-label="Close image">×</button>
-    <button class="lightbox-prev" aria-label="Previous image">‹</button>
-    <img class="lightbox-image" src="" alt="Rajya Rooftop gallery image">
-    <button class="lightbox-next" aria-label="Next image">›</button>
-`;
-
-document.body.appendChild(lightbox);
-
-const lightboxImage = lightbox.querySelector(".lightbox-image");
-const closeButton = lightbox.querySelector(".lightbox-close");
-const previousButton = lightbox.querySelector(".lightbox-prev");
-const nextButton = lightbox.querySelector(".lightbox-next");
-
 let currentImageIndex = 0;
+let previousFocusedElement = null;
 
 const imageSources = Array.from(galleryImages).map(function (image) {
     return {
-        src: image.src,
-        alt: image.alt
+        src: image.getAttribute("src"),
+        alt: image.getAttribute("alt") || "Rajya Rooftop gallery photo"
     };
 });
 
 function showGalleryImage(index) {
 
-    if (imageSources.length === 0) return;
+    if (!lightboxImage || imageSources.length === 0) return;
 
     currentImageIndex =
         (index + imageSources.length) % imageSources.length;
 
     lightboxImage.src = imageSources[currentImageIndex].src;
     lightboxImage.alt = imageSources[currentImageIndex].alt;
-
 }
 
 function openLightbox(index) {
 
+    if (!lightbox || !lightboxImage || imageSources.length === 0) {
+        return;
+    }
+
+    previousFocusedElement = document.activeElement;
+
     showGalleryImage(index);
 
     lightbox.classList.add("active");
+    lightbox.setAttribute("aria-hidden", "false");
+
     document.body.style.overflow = "hidden";
 
+    if (lightboxClose) {
+        lightboxClose.focus();
+    }
 }
 
 function closeLightbox() {
 
+    if (!lightbox) return;
+
     lightbox.classList.remove("active");
+    lightbox.setAttribute("aria-hidden", "true");
+
     document.body.style.overflow = "";
 
+    if (previousFocusedElement) {
+        previousFocusedElement.focus();
+    }
 }
 
-galleryImages.forEach(function (image, index) {
+function showPreviousImage() {
+    showGalleryImage(currentImageIndex - 1);
+}
 
-    image.style.cursor = "pointer";
+function showNextImage() {
+    showGalleryImage(currentImageIndex + 1);
+}
 
-    image.addEventListener("click", function () {
 
+// Open gallery images
+galleryItems.forEach(function (item, index) {
+
+    item.addEventListener("click", function () {
         openLightbox(index);
-
     });
 
 });
 
-closeButton.addEventListener("click", closeLightbox);
 
-previousButton.addEventListener("click", function () {
+// Lightbox buttons
+if (lightboxClose) {
+    lightboxClose.addEventListener("click", closeLightbox);
+}
 
-    showGalleryImage(currentImageIndex - 1);
+if (lightboxPrev) {
+    lightboxPrev.addEventListener("click", showPreviousImage);
+}
 
-});
+if (lightboxNext) {
+    lightboxNext.addEventListener("click", showNextImage);
+}
 
-nextButton.addEventListener("click", function () {
 
-    showGalleryImage(currentImageIndex + 1);
+// Close when clicking the dark background
+if (lightbox) {
 
-});
+    lightbox.addEventListener("click", function (event) {
 
-// Close lightbox when clicking outside the image
-lightbox.addEventListener("click", function (event) {
+        if (event.target === lightbox) {
+            closeLightbox();
+        }
 
-    if (event.target === lightbox) {
-        closeLightbox();
-    }
+    });
 
-});
+}
+
 
 // Keyboard controls
 document.addEventListener("keydown", function (event) {
 
-    if (!lightbox.classList.contains("active")) return;
+    if (!lightbox || !lightbox.classList.contains("active")) {
+        return;
+    }
 
     if (event.key === "Escape") {
         closeLightbox();
     }
 
     if (event.key === "ArrowRight") {
-        showGalleryImage(currentImageIndex + 1);
+        showNextImage();
     }
 
     if (event.key === "ArrowLeft") {
-        showGalleryImage(currentImageIndex - 1);
+        showPreviousImage();
     }
 
 });
@@ -194,13 +245,8 @@ document.addEventListener("keydown", function (event) {
    FOOTER CURRENT YEAR
    ========================================= */
 
-const footerCopyright = document.querySelector(".footer-bottom p");
-
-if (footerCopyright) {
-
-    footerCopyright.textContent =
-        `© ${new Date().getFullYear()} Rajya Rooftop. All Rights Reserved.`;
-
+if (currentYear) {
+    currentYear.textContent = new Date().getFullYear();
 }
 
 
@@ -218,16 +264,14 @@ document.querySelectorAll('a[href^="#"]').forEach(function (link) {
 
         const targetElement = document.querySelector(targetId);
 
-        if (targetElement) {
+        if (!targetElement) return;
 
-            event.preventDefault();
+        event.preventDefault();
 
-            targetElement.scrollIntoView({
-                behavior: "smooth",
-                block: "start"
-            });
-
-        }
+        targetElement.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
 
     });
 
@@ -235,7 +279,24 @@ document.querySelectorAll('a[href^="#"]').forEach(function (link) {
 
 
 /* =========================================
-   WEBSITE READY
+   IMAGE ERROR HANDLING
    ========================================= */
 
-console.log("Rajya Rooftop website is ready!");
+galleryImages.forEach(function (image) {
+
+    image.addEventListener("error", function () {
+        console.error("Gallery image could not load:", image.src);
+    });
+
+});
+
+
+/* =========================================
+   WEBSITE INITIALIZATION
+   ========================================= */
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    console.log("Rajya Rooftop website initialized successfully.");
+
+});
